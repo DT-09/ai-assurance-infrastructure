@@ -21,6 +21,7 @@ from .ecosystem import EcosystemStore, EcosystemService
 from .assurance.enterprise import run_assessment, SCENARIOS
 from .billing_api import router as billing_router
 from .production_assurance import ProductionAssuranceStore, ProductionAssurance
+from .source_rights import evaluate_source_rights, load_source_rights_keyring
 
 app=FastAPI(title='AI Assurance Infrastructure',version=ENGINE_VERSION,docs_url='/docs',redoc_url='/redoc')
 
@@ -620,6 +621,38 @@ def deployment_control(body:dict,identity=Depends(require_scope('control:write')
     return store.upsert_deployment_control(org,aid,env,state,enforcement)
 @app.get('/v1/control/assets/{asset_id}/deployment-control')
 def get_deployment_control(asset_id:str,environment:str='production',identity=Depends(require_scope('control:read'))):return store.deployment_control(identity['organization_id'],asset_id,environment) or {'asset_id':asset_id,'environment':environment,'desired_state':'ASSURED','enforcement':'deny'}
+
+@app.post('/v1/control/source-rights/check')
+def source_rights_check(body:dict,request:Request,identity=Depends(require_scope('control:write'))):
+    try:
+        trusted_keys=load_source_rights_keyring()
+    except ValueError as exc:
+        raise HTTPException(503,'Source-rights trust-store configuration is invalid.') from exc
+    try:
+        result=evaluate_source_rights(
+            resource=body.get('resource'),
+            purpose=body.get('purpose'),
+            action=body.get('action'),
+            evidence=body.get('evidence'),
+            trusted_keys=trusted_keys,
+        )
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    event_ref='srg_'+uuid.uuid4().hex[:24]
+    event_hash=store.audit(
+        identity['organization_id'],
+        'source_rights.evaluated',
+        'source_rights_gate',
+        event_ref,
+        result,
+        request.headers.get('X-Request-ID'),
+    )
+    return {
+        **result,
+        'organization_id':identity['organization_id'],
+        'audit_event_ref':event_ref,
+        'audit_event_hash':event_hash,
+    }
 
 @app.get('/v1/control/audit')
 def audit(limit:int=100,identity=Depends(require_scope('control:read'))):return {'events':store.audit_events(identity['organization_id'],max(1,min(limit,500)))}
