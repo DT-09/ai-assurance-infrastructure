@@ -48,7 +48,7 @@ AI Assurance Benchmark v1 is an experimental, transparent reference suite coveri
 
 AAI is an assurance/control infrastructure product. The protocol and benchmark are interoperability and engineering artifacts; passing the benchmark alone is not a safety, security, compliance, or production certification. Production authorization is determined by the customer's configured policies, controls, evidence, dependencies, evaluations, approvals, and runtime state.
 
-See `docs/CLIENT_DEPLOYMENT.md` for production deployment and customer onboarding.
+See `docs/CLIENT_DEPLOYMENT.md` for production deployment and customer onboarding. See [`docs/PRODUCT_BOUNDARIES.md`](docs/PRODUCT_BOUNDARIES.md) for the explicit distinction between AAI infrastructure and the separate Aurelis authority-assurance product.
 
 ## VA Health Systems Technology Integrator Profile
 
