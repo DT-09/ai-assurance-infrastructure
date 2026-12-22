@@ -30,6 +30,17 @@ AAI is designed to be discovered through useful infrastructure rather than cold 
 - `/public/benchmark/run` — deterministic benchmark execution
 - `/v1/control/*` — authenticated control-plane API
 
+## Source-rights evidence gate
+
+AAI includes a fail-closed, signed source-rights evidence check for content-related agent/tool workflows.
+
+- POST /v1/control/source-rights/check — evaluates one exact resource, purpose, and action.
+- Ed25519 issuer signatures are checked against the deployment trust store configured through AAI_SOURCE_RIGHTS_KEYS_JSON.
+- Missing, stale, untrusted, mismatched, unknown, or invalid evidence returns REVIEW; a verified signed denial returns DENY.
+- Every evaluation is recorded in the authenticated organisation's hash-chained audit log.
+
+The gate does not fetch content, grant licences, determine ownership, or execute/block an external tool by itself. An integrator must call it before the action and proceed only when the decision is ALLOW. See docs/SOURCE_RIGHTS_GATE.md for the evidence contract and operational limits.
+
 ## Architecture
 
 `Identity → Authority → Evidence → Policy → Trust → Runtime Control`
